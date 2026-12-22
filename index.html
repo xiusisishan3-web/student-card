@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>学生証ジェネレーター</title>
+  <!-- Tailwind CSS の読み込み -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 上品な明朝体（Noto Serif JP）とサンセリフ体（Noto Sans JP）の読み込み -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      font-family: "Noto Sans JP", "Hiragino Sans", sans-serif;
+      background: radial-gradient(circle at top, #f7f4ec 0%, #eae5d8 100%);
+    }
+    .canvas-shadow {
+      box-shadow:
+        0 24px 48px -12px rgba(19, 49, 36, 0.35),
+        0 6px 16px rgba(184, 148, 69, 0.18);
+    }
+    /* スマホでも押しやすいファイル選択ボタン */
+    input[type="file"]::file-selector-button {
+      margin-right: 12px;
+      border: 1px solid #1b4332;
+      background: linear-gradient(135deg, #1b4332 0%, #133124 100%);
+      color: #fdfcf8;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+    input[type="file"]::file-selector-button:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body class="text-stone-800 min-h-screen flex flex-col justify-center py-5 px-3 sm:py-10 sm:px-6">
+
+  <main class="max-w-5xl w-full mx-auto bg-white rounded-2xl shadow-lg border border-[#d4af37]/40 overflow-hidden">
+    <!-- 画面タイトルヘッダー -->
+    <header class="px-6 py-4 border-b border-[#d4af37]/30 flex items-center justify-between bg-gradient-to-r from-[#133124] to-[#1b4332]">
+      <div class="flex items-center gap-3">
+        <span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-[#d4af37] to-[#b89445]"></span>
+        <h1 class="text-base sm:text-lg font-bold tracking-wider text-[#fdfcf8]">学生証ジェネレーター</h1>
+      </div>
+      <span class="text-[11px] font-medium tracking-[0.2em] text-[#d4af37] uppercase">Classic Edition</span>
+    </header>
+
+    <!-- メインレイアウト：スマホは縦並び（プレビュー上・操作下）、PCは横並び（操作左・プレビュー右） -->
+    <div class="flex flex-col lg:flex-row-reverse">
+
+      <!-- プレビューエリア（スマホでは上部に配置） -->
+      <section class="w-full lg:w-[60%] bg-stone-200/70 p-4 sm:p-8 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-l border-stone-200">
+        <div class="w-full max-w-[640px]">
+          <canvas
+            id="cardCanvas"
+            width="1000"
+            height="630"
+            class="w-full h-auto rounded-xl canvas-shadow block bg-[#fdfcf8]"
+          ></canvas>
+        </div>
+        <p class="mt-3.5 text-xs text-stone-600 text-center">
+          ※入力した内容はリアルタイムでカードに反映されます
+        </p>
+      </section>
+
+      <!-- 操作パネル -->
+      <section class="w-full lg:w-[40%] p-5 sm:p-7 flex flex-col justify-between gap-5 bg-[#fdfcf8]">
+        <div class="space-y-4">
+
+          <!-- 1. 顔写真 -->
+          <div>
+            <label for="photoInput" class="block text-xs font-bold tracking-wider text-[#1b4332] mb-1.5">
+              顔写真（任意）
+            </label>
+            <input
+              id="photoInput"
+              type="file"
+              accept="image/*"
+              class="w-full text-sm text-stone-600 border border-[#d4af37]/40 rounded-xl p-2 bg-white focus:outline-none focus:ring-2 focus:ring-[#1b4332]/25"
+            />
+          </div>
+
+          <!-- 2. 名前 -->
+          <div>
+            <label for="nameInput" class="block text-xs font-bold tracking-wider text-[#1b4332] mb-1">
+              名前
+            </label>
+            <input
+              id="nameInput"
+              type="text"
+              value=""
+              placeholder="氏名を入力"
+              class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-900 text-base focus:outline-none focus:border-[#1b4332] focus:ring-2 focus:ring-[#1b4332]/20 transition"
+            />
+          </div>
+
+          <!-- 3. 学部 -->
+          <div>
+            <label for="facultyInput" class="block text-xs font-bold tracking-wider text-[#1b4332] mb-1">
+              学部
+            </label>
+            <input
+              id="facultyInput"
+              type="text"
+              value=""
+              placeholder="学部を入力"
+              class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-900 text-base focus:outline-none focus:border-[#1b4332] focus:ring-2 focus:ring-[#1b4332]/20 transition"
+            />
+          </div>
+
+          <!-- 4. 学籍番号（先頭2桁のみ編集可能） -->
+          <div>
+            <label for="idPrefixInput" class="block text-xs font-bold tracking-wider text-[#1b4332] mb-1">
+              学籍番号（上2桁）
+            </label>
+            <div class="flex items-center w-full rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:border-[#1b4332] focus-within:ring-2 focus-within:ring-[#1b4332]/20 transition">
+              <input
+                id="idPrefixInput"
+                type="text"
+                inputmode="numeric"
+                maxlength="2"
+                value=""
+                placeholder="例: 26"
+                class="w-24 px-3 py-2.5 text-center font-mono text-base font-bold text-[#133124] bg-transparent focus:outline-none"
+              />
+              <span class="px-4 py-2.5 bg-stone-100 border-l border-stone-200 font-mono text-base font-medium text-stone-500 flex-1 select-none">
+                - XXXX
+              </span>
+            </div>
+            <p class="mt-1 text-[11px] text-stone-500">※未入力時は「00-XXXX」と表示されます</p>
+          </div>
+
+          <!-- 5. 界隈（現住所） -->
+          <div>
+            <label for="communityInput" class="block text-xs font-bold tracking-wider text-[#1b4332] mb-1">
+              界隈（現住所）
+            </label>
+            <input
+              id="communityInput"
+              type="text"
+              value=""
+              placeholder="界隈名を入力"
+              class="w-full px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-900 text-base focus:outline-none focus:border-[#1b4332] focus:ring-2 focus:ring-[#1b4332]/20 transition"
+            />
+          </div>
+
+        </div>
+
+        <!-- 保存ボタンエリア -->
+        <div class="pt-1">
+          <button
+            id="downloadBtn"
+            type="button"
+            class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#133124] to-[#1b4332] hover:opacity-95 active:scale-[0.98] text-[#fdfcf8] font-bold text-base tracking-wide shadow-md shadow-[#133124]/25 border border-[#d4af37]/50 transition flex items-center justify-center gap-2"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-[#d4af37]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+            </svg>
+            学生証をPNGで保存
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("cardCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const nameInput = document.getElementById("nameInput");
+    const facultyInput = document.getElementById("facultyInput");
+    const idPrefixInput = document.getElementById("idPrefixInput");
+    const communityInput = document.getElementById("communityInput");
+    const photoInput = document.getElementById("photoInput");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    let photoImg = null;
+
+    const COLORS = {
+      bg: "#fdfcf8",
+      headerDark: "#133124",
+      headerLight: "#1b4332",
+      goldDark: "#b89445",
+      goldLight: "#d4af37",
+      line: "#cfc6b0",
+      label: "#5a635e",
+      text: "#18201c",
+      placeholderBg: "#ebe7dc",
+      placeholderIcon: "#b5ae9c",
+      sealRed: "#b91c1c"
+    };
+
+    /**
+     * 角丸四角形のパスを描画
+     */
+    function drawRoundedRectPath(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    /**
+     * 繊細なギョーシェ・斜線パターン（紙幣・証明書風の地紋）を描画
+     */
+    function drawGuillochePattern(W, H) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(184, 148, 69, 0.055)";
+      ctx.lineWidth = 1;
+
+      const step = 22;
+      for (let i = -H; i < W + H; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + H * 0.65, H);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(i + H * 0.65, 0);
+        ctx.lineTo(i, H);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * 四隅のゴールド装飾（コーナーフローリッシュ）を描画
+     */
+    function drawCornerFlourish(x, y, scaleX, scaleY) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scaleX, scaleY);
+      ctx.strokeStyle = COLORS.goldDark;
+      ctx.fillStyle = COLORS.goldLight;
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      ctx.moveTo(0, 32);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(32, 0);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(6, 22);
+      ctx.quadraticCurveTo(6, 6, 22, 6);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(6, 2);
+      ctx.lineTo(10, 6);
+      ctx.lineTo(6, 10);
+      ctx.lineTo(2, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * 4頂点の煌めく星（スターバースト）を描画
+     */
+    function drawSparkleStar(x, y, outerR, innerR) {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const a = (i * Math.PI) / 4 - Math.PI / 2;
+        if (i === 0) ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        else ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    /**
+     * 背景の知的で豪華な大学紋章風エンブレムを描画
+     * （開いた本・羽ペン・月桂樹の枝葉・波打つリボン・盾・光芒と星）
+     */
+    function drawUniversityCrestWatermark() {
+      const cx = 678;
+      const cy = 342;
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // 1. 周囲に広がる繊細な光芒（サンバースト）
+      for (let i = 0; i < 40; i++) {
+        const angle = (i / 40) * Math.PI * 2;
+        const isLong = i % 2 === 0;
+        ctx.strokeStyle = isLong
+          ? "rgba(184, 148, 69, 0.11)"
+          : "rgba(27, 67, 50, 0.06)";
+        ctx.lineWidth = isLong ? 1.5 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle) * 95, Math.sin(angle) * 95);
+        ctx.lineTo(
+          Math.cos(angle) * (isLong ? 196 : 168),
+          Math.sin(angle) * (isLong ? 196 : 168)
+        );
+        ctx.stroke();
+      }
+
+      // 2. 外周のクラシックな二重リング＋ドット装飾
+      ctx.strokeStyle = "rgba(27, 67, 50, 0.085)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 174, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(184, 148, 69, 0.16)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 162, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([3, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 154, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 3. 左右を囲む緻密な月桂樹の枝と葉
+      for (const side of [-1, 1]) {
+        // 湾曲した茎
+        ctx.strokeStyle = "rgba(27, 67, 50, 0.12)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let t = 0; t <= 20; t++) {
+          const p = t / 20;
+          const angle = Math.PI * 0.62 + p * (Math.PI * 0.78);
+          const rx = side * Math.sin(angle) * 134;
+          const ry = Math.cos(angle) * 134;
+          if (t === 0) ctx.moveTo(rx, ry);
+          else ctx.lineTo(rx, ry);
+        }
+        ctx.stroke();
+
+        // 外側・内側に生える月桂樹の葉ペア
+        for (let i = 0; i < 8; i++) {
+          const p = i / 7;
+          const angle = Math.PI * 0.65 + p * (Math.PI * 0.70);
+          const bx = side * Math.sin(angle) * 134;
+          const by = Math.cos(angle) * 134;
+          const scale = 1 - Math.abs(p - 0.5) * 0.35;
+
+          // 外側の葉
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(side * (-angle + 0.95));
+          ctx.fillStyle = "rgba(27, 67, 50, 0.09)";
+          ctx.beginPath();
+          ctx.ellipse(side * 12 * scale, 0, 17 * scale, 5.5 * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 内側の葉
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(side * (-angle + 0.12));
+          ctx.fillStyle = "rgba(184, 148, 69, 0.12)";
+          ctx.beginPath();
+          ctx.ellipse(side * 10 * scale, 0, 15 * scale, 4.8 * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // 4. 中央のクラシックな盾アウトライン
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, -108);
+      ctx.quadraticCurveTo(46, -98, 92, -84);
+      ctx.lineTo(86, 12);
+      ctx.quadraticCurveTo(78, 80, 0, 118);
+      ctx.quadraticCurveTo(-78, 80, -86, 12);
+      ctx.lineTo(-92, -84);
+      ctx.quadraticCurveTo(-46, -98, 0, -108);
+      ctx.closePath();
+
+      ctx.fillStyle = "rgba(27, 67, 50, 0.045)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(27, 67, 50, 0.12)";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // 盾の内側二重枠
+      ctx.beginPath();
+      ctx.moveTo(0, -98);
+      ctx.quadraticCurveTo(40, -89, 82, -76);
+      ctx.lineTo(76, 10);
+      ctx.quadraticCurveTo(68, 70, 0, 106);
+      ctx.quadraticCurveTo(-68, 70, -76, 10);
+      ctx.lineTo(-82, -76);
+      ctx.quadraticCurveTo(-40, -89, 0, -98);
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(184, 148, 69, 0.18)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. 上部の星装飾（中央大＋左右小）
+      ctx.fillStyle = "rgba(184, 148, 69, 0.22)";
+      drawSparkleStar(0, -132, 13, 4.5);
+      drawSparkleStar(-34, -124, 7.5, 2.5);
+      drawSparkleStar(34, -124, 7.5, 2.5);
+      drawSparkleStar(-112, -52, 5.5, 2);
+      drawSparkleStar(112, -52, 5.5, 2);
+
+      // 6. 中央：羽ペン（クイルペン）— 開いた本の上から斜め上へ優雅に伸びる
+      ctx.save();
+      ctx.translate(4, -6);
+      ctx.rotate(-0.54);
+
+      // 羽の軸（シャフト）
+      ctx.strokeStyle = "rgba(27, 67, 50, 0.22)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, 38);
+      ctx.quadraticCurveTo(3, -30, 0, -94);
+      ctx.stroke();
+
+      // 羽弁（左・右の曲線シルエット）
+      ctx.fillStyle = "rgba(184, 148, 69, 0.15)";
+      ctx.strokeStyle = "rgba(27, 67, 50, 0.16)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -94);
+      ctx.bezierCurveTo(-18, -74, -22, -32, -8, -2);
+      ctx.lineTo(0, 12);
+      ctx.lineTo(8, -2);
+      ctx.bezierCurveTo(22, -32, 18, -74, 0, -94);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 羽の繊細な切れ込み・筋（羽枝）
+      ctx.strokeStyle = "rgba(27, 67, 50, 0.13)";
+      ctx.lineWidth = 1;
+      for (let i = -74; i <= -12; i += 10) {
+        const spread = Math.sin(((i + 88) / 86) * Math.PI) * 14;
+        ctx.beginPath();
+        ctx.moveTo(0, i + 4);
+        ctx.lineTo(-spread, i - 4);
+        ctx.moveTo(0, i + 4);
+        ctx.lineTo(spread, i - 4);
+        ctx.stroke();
+      }
+
+      // ペン先（ニブ）
+      ctx.fillStyle = "rgba(27, 67, 50, 0.20)";
+      ctx.beginPath();
+      ctx.moveTo(0, 38);
+      ctx.lineTo(-4.5, 22);
+      ctx.lineTo(0, 26);
+      ctx.lineTo(4.5, 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 7. 中央メイン：開いた本（オープンブック、表紙・背表紙・ページの細線まで丁寧に描画）
+      ctx.save();
+      ctx.translate(0, 24);
+
+      // ハードカバーの表紙（左右）
+      ctx.fillStyle = "rgba(27, 67, 50, 0.11)";
+      ctx.strokeStyle = "rgba(27, 67, 50, 0.22)";
+      ctx.lineWidth = 2.4;
+
+      // 左表紙
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.quadraticCurveTo(-36, 18, -74, 24);
+      ctx.lineTo(-68, -28);
+      ctx.quadraticCurveTo(-34, -36, 0, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 右表紙
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.quadraticCurveTo(36, 18, 74, 24);
+      ctx.lineTo(68, -28);
+      ctx.quadraticCurveTo(34, -36, 0, -24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // ページ束（厚み部分）
+      ctx.fillStyle = "rgba(253, 252, 248, 0.55)";
+      ctx.strokeStyle = "rgba(184, 148, 69, 0.22)";
+      ctx.lineWidth = 1.6;
+
+      // 左ページ
+      ctx.beginPath();
+      ctx.moveTo(0, 23);
+      ctx.quadraticCurveTo(-32, 11, -66, 16);
+      ctx.lineTo(-61, -33);
+      ctx.quadraticCurveTo(-30, -40, 0, -28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 右ページ
+      ctx.beginPath();
+      ctx.moveTo(0, 23);
+      ctx.quadraticCurveTo(32, 11, 66, 16);
+      ctx.lineTo(61, -33);
+      ctx.quadraticCurveTo(30, -40, 0, -28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 背表紙・ノドの中央ライン
+      ctx.strokeStyle = "rgba(27, 67, 50, 0.24)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -28);
+      ctx.lineTo(0, 31);
+      ctx.stroke();
+
+      // ページ上の細かい文字行（カリグラフィー風ライン）
+      ctx.strokeStyle = "rgba(27, 67, 50, 0.14)";
+      ctx.lineWidth = 1.1;
+      for (let row = 0; row < 5; row++) {
+        const yOff = -22 + row * 8.5;
+        // 左ページ
+        ctx.beginPath();
+        ctx.moveTo(-53, yOff + 2);
+        ctx.quadraticCurveTo(-30, yOff - 3, -9, yOff + 4);
+        ctx.stroke();
+        // 右ページ
+        ctx.beginPath();
+        ctx.moveTo(9, yOff + 4);
+        ctx.quadraticCurveTo(30, yOff - 3, 53, yOff + 2);
+        ctx.stroke();
+      }
+
+      // しおりリボン（中央から下に小さく垂れる装飾）
+      ctx.fillStyle = "rgba(184, 148, 69, 0.24)";
+      ctx.beginPath();
+      ctx.moveTo(-3.5, 22);
+      ctx.lineTo(3.5, 22);
+      ctx.lineTo(3.5, 42);
+      ctx.lineTo(0, 37);
+      ctx.lineTo(-3.5, 42);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+
+      // 8. 下部に優雅に波打つリボン帯（バナー）
+      ctx.save();
+      ctx.translate(0, 134);
+
+      // 左右の垂れリボン（テール）
+      ctx.fillStyle = "rgba(27, 67, 50, 0.08)";
+      ctx.strokeStyle = "rgba(184, 148, 69, 0.20)";
+      ctx.lineWidth = 1.6;
+
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(side * 66, -12);
+        ctx.lineTo(side * 108, -2);
+        ctx.lineTo(side * 95, 11);
+        ctx.lineTo(side * 106, 24);
+        ctx.lineTo(side * 60, 16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 中央の波打つメイン帯
+      ctx.fillStyle = "rgba(253, 252, 248, 0.7)";
+      ctx.strokeStyle = "rgba(184, 148, 69, 0.24)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-76, -16);
+      ctx.quadraticCurveTo(0, 6, 76, -16);
+      ctx.lineTo(72, 12);
+      ctx.quadraticCurveTo(0, 32, -72, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // リボン内の繊細な縁取りライン
+      ctx.strokeStyle = "rgba(27, 67, 50, 0.12)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-66, -10);
+      ctx.quadraticCurveTo(0, 10, 66, -10);
+      ctx.stroke();
+
+      // リボン中央の小さな装飾ダイヤ
+      ctx.fillStyle = "rgba(184, 148, 69, 0.25)";
+      drawSparkleStar(0, 7, 5.5, 2.2);
+      drawSparkleStar(-28, 3, 3.2, 1.3);
+      drawSparkleStar(28, 3, 3.2, 1.3);
+
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    /**
+     * 朱赤の二重円公印（「学園公印」＋星・かすれテクスチャ）を描画
+     */
+    function drawOrnateCircularSeal(x, y, radius) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.105);
+
+      ctx.strokeStyle = "rgba(185, 28, 28, 0.86)";
+      ctx.fillStyle = "rgba(185, 28, 28, 0.86)";
+
+      // 外側の太い円リング
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 内側の細い円リング
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius - 6.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 上下の小さな星装飾
+      ctx.font = "700 9px serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("✦", 0, -(radius - 13));
+      ctx.fillText("✦", 0, radius - 13);
+
+      // 中央の極細スクエアフレーム
+      const innerBox = radius * 0.62;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(185, 28, 28, 0.45)";
+      ctx.strokeRect(-innerBox, -innerBox, innerBox * 2, innerBox * 2);
+
+      // 縦書き2列（「学 園」「公 印」）
+      ctx.fillStyle = "rgba(185, 28, 28, 0.88)";
+      ctx.font = '900 21px "Noto Serif JP", "Hiragino Mincho ProN", serif';
+      const col = radius * 0.31;
+      const row = radius * 0.28;
+
+      ctx.fillText("学", col, -row);
+      ctx.fillText("園", col, row);
+      ctx.fillText("公", -col, -row);
+      ctx.fillText("印", -col, row);
+
+      // わずかなインクかすれテクスチャ
+      ctx.fillStyle = "rgba(253, 252, 248, 0.22)";
+      const specks = [
+        [-22, -14, 2.2], [18, 24, 1.8], [-10, 28, 1.6], [26, -12, 2.0],
+        [-30, 8, 1.7], [4, -30, 1.5], [14, 2, 1.4], [-14, -4, 1.6]
+      ];
+      for (const [sx, sy, sr] of specks) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * ゴールドの二重装飾フレーム付き顔写真エリアを描画
+     */
+    function drawPhoto() {
+      const px = 62;
+      const py = 166;
+      const pw = 246;
+      const ph = 316;
+      const radius = 14;
+
+      // 影付きの台座
+      ctx.save();
+      ctx.shadowColor = "rgba(19, 49, 36, 0.16)";
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 6;
+      drawRoundedRectPath(px, py, pw, ph, radius);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+
+      // 写真本体（角丸クリップ）
+      ctx.save();
+      drawRoundedRectPath(px, py, pw, ph, radius);
+      ctx.clip();
+
+      if (photoImg) {
+        const scale = Math.max(pw / photoImg.width, ph / photoImg.height);
+        const sw = pw / scale;
+        const sh = ph / scale;
+        const sx = (photoImg.width - sw) / 2;
+        const sy = (photoImg.height - sh) / 2;
+        ctx.drawImage(photoImg, sx, sy, sw, sh, px, py, pw, ph);
+      } else {
+        ctx.fillStyle = COLORS.placeholderBg;
+        ctx.fillRect(px, py, pw, ph);
+
+        ctx.fillStyle = COLORS.placeholderIcon;
+        ctx.beginPath();
+        ctx.arc(px + pw / 2, py + 116, 44, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(px + pw / 2, py + 266, 80, Math.PI, 0, false);
+        ctx.fill();
+
+        ctx.fillStyle = "#7a7568";
+        ctx.font = '700 18px "Noto Serif JP", serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("PHOTO", px + pw / 2, py + ph - 26);
+      }
+      ctx.restore();
+
+      // 外枠（ゴールド）と内枠（繊細な二重ライン）
+      ctx.save();
+      drawRoundedRectPath(px, py, pw, ph, radius);
+      ctx.strokeStyle = COLORS.goldDark;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      drawRoundedRectPath(px + 5, py + 5, pw - 10, ph - 10, radius - 4);
+      ctx.strokeStyle = "rgba(212, 175, 55, 0.65)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * 学生証全体を描画するメイン関数
+     */
+    function renderCard() {
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. アイボリー台紙＋ギョーシェ風の繊細な地紋
+      ctx.fillStyle = COLORS.bg;
+      ctx.fillRect(0, 0, W, H);
+      drawGuillochePattern(W, H);
+
+      // 2. 大学紋章風透かしエンブレム（開いた本・羽ペン・月桂樹・リボン・盾）
+      drawUniversityCrestWatermark();
+
+      // 3. 深緑グラデーションのヘッダー帯
+      const headerGrad = ctx.createLinearGradient(0, 0, W, 0);
+      headerGrad.addColorStop(0, COLORS.headerDark);
+      headerGrad.addColorStop(1, COLORS.headerLight);
+      ctx.fillStyle = headerGrad;
+      ctx.fillRect(0, 0, W, 122);
+
+      // 4. ヘッダー下のゴールド二重ライン
+      ctx.fillStyle = COLORS.goldLight;
+      ctx.fillRect(0, 122, W, 5);
+      ctx.fillStyle = COLORS.goldDark;
+      ctx.fillRect(0, 130, W, 2);
+
+      // 5. 外周のゴールド二重装飾枠
+      ctx.strokeStyle = COLORS.goldDark;
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(16, 16, W - 32, H - 32);
+
+      ctx.strokeStyle = "rgba(184, 148, 69, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(22, 22, W - 44, H - 44);
+
+      // 下部左右のコーナー装飾
+      drawCornerFlourish(28, H - 28, 1, -1);
+      drawCornerFlourish(W - 28, H - 28, -1, -1);
+
+      // 6. ヘッダー文字（学園名なし）
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.font = '900 46px "Noto Serif JP", "Hiragino Mincho ProN", serif';
+      ctx.fillText("学 生 証", 62, 54);
+
+      ctx.fillStyle = COLORS.goldLight;
+      ctx.font = '700 18px "Noto Sans JP", sans-serif';
+      ctx.fillText("STUDENT ID CARD", 64, 96);
+
+      // 7. 顔写真
+      drawPhoto();
+
+      // 8. 情報エリア描画（未入力項目は空欄＋横線のみ、学籍番号は未入力時「00-XXXX」）
+      const infoX = 356;
+      const valueX = 412; // 入力文字を右側にずらして美しく整列させる開始X座標
+      const infoRight = W - 62;
+      const maxValueWidth = infoRight - valueX - 10; // 右枠からはみ出さないための最大幅
+
+      const rawPrefix = idPrefixInput.value.replace(/[^0-9]/g, "").slice(0, 2);
+      const idText = `${rawPrefix || "00"}-XXXX`;
+      const facultyText = facultyInput.value.trim();
+      const nameText = nameInput.value.trim();
+      const communityText = communityInput.value.trim();
+
+      function drawField(label, value, y, valueFont, lineGap = 11) {
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillStyle = COLORS.label;
+        ctx.font = '700 17px "Noto Sans JP", sans-serif';
+        ctx.fillText(label, infoX, y);
+
+        if (value) {
+          ctx.fillStyle = COLORS.text;
+          ctx.font = valueFont;
+          // 右側にずらした位置から描画し、長い文字も右枠内に自然に収める
+          ctx.fillText(value, valueX, y + 40, maxValueWidth);
+        }
+
+        // 下線（上品なゴールド系の横線）
+        ctx.strokeStyle = COLORS.line;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(infoX, y + 40 + lineGap);
+        ctx.lineTo(infoRight, y + 40 + lineGap);
+        ctx.stroke();
+      }
+
+      drawField("学籍番号 / ID", idText, 180, '700 32px "Noto Sans JP", monospace');
+      drawField("学部 / FACULTY", facultyText, 270, '700 31px "Noto Serif JP", "Hiragino Mincho ProN", serif');
+      drawField("氏名 / NAME", nameText, 362, '900 44px "Noto Serif JP", "Hiragino Mincho ProN", serif', 14);
+      drawField("界隈（現住所） / COMMUNITY", communityText, 456, '700 26px "Noto Serif JP", "Hiragino Mincho ProN", serif');
+
+      // 9. 有効期限（固定表示）
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = COLORS.label;
+      ctx.font = '700 18px "Noto Sans JP", sans-serif';
+      ctx.fillText("有効期限：", 62, H - 78);
+
+      ctx.fillStyle = COLORS.headerDark;
+      ctx.font = '900 23px "Noto Serif JP", "Hiragino Mincho ProN", serif';
+      ctx.fillText("20XX.3.31", 156, H - 78);
+
+      // 10. 証明文言（大きめ・重厚な明朝体）
+      ctx.fillStyle = COLORS.text;
+      ctx.font = '700 21px "Noto Serif JP", "Hiragino Mincho ProN", serif';
+      ctx.fillText("上記の者は、本校の生徒であることを証明します。", 356, H - 56);
+
+      // 11. スタイリッシュな二重円公印（学園公印）
+      drawOrnateCircularSeal(W - 108, H - 86, 48);
+    }
+
+    // 顔写真ファイル選択時の処理
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          photoImg = img;
+          renderCard();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // 学籍番号の上2桁（数字のみ2桁制限）
+    idPrefixInput.addEventListener("input", () => {
+      idPrefixInput.value = idPrefixInput.value.replace(/[^0-9]/g, "").slice(0, 2);
+      renderCard();
+    });
+
+    // 各入力欄のリアルタイム反映
+    nameInput.addEventListener("input", renderCard);
+    facultyInput.addEventListener("input", renderCard);
+    communityInput.addEventListener("input", renderCard);
+
+    // PNG保存ボタン
+    downloadBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "student-id-card.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    // Webフォント読み込み完了後に初回描画
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(renderCard);
+    } else {
+      renderCard();
+    }
+  </script>
+</body>
+</html>
