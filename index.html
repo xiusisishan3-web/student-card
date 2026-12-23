@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>学生証ジェネレーター｜律央大学</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c1320;
+      --panel: #141f33;
+      --panel-border: rgba(203, 174, 102, 0.32);
+      --accent: #14284b;
+      --gold: #cbae66;
+      --text: #f1f3f7;
+      --muted: #b0bac9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Serif JP", serif;
+      background: radial-gradient(circle at top, #1b2f52, var(--bg) 68%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 14px 48px;
+    }
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      gap: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.08em;
+      text-align: center;
+      color: #ead8a3;
+    }
+    .card-box, .form-box {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      background: #f5f2e8;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-size: 0.85rem;
+      color: #e2cf98;
+    }
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 10px 12px;
+      background: #0d1524;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: 2px solid var(--gold);
+      border-color: transparent;
+    }
+    .id-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .id-row .prefix-input {
+      width: 78px;
+      text-align: center;
+    }
+    .id-row .num-input {
+      flex: 1;
+      min-width: 0;
+    }
+    .hint {
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: rgba(176, 186, 201, 0.75);
+      margin-top: 2px;
+    }
+    .actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      font-weight: 700;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #244378, #14284b);
+      color: #f7ebd0;
+      border: 1px solid rgba(203, 174, 102, 0.55);
+      flex: 1;
+      min-width: 180px;
+    }
+    .btn-sub {
+      background: #22304a;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>STUDENT IDENTIFICATION CARD</h1>
+
+    <div class="card-box">
+      <canvas id="cardCanvas" width="1012" height="638"></canvas>
+    </div>
+
+    <div class="form-box">
+      <div class="grid">
+        <div class="field">
+          <label for="boundaryInput">大学名・界隈名</label>
+          <input id="boundaryInput" type="text" value="律央大学" placeholder="例：律央大学" />
+        </div>
+
+        <div class="field">
+          <label for="nameInput">氏名</label>
+          <input id="nameInput" type="text" value="志木 智和" placeholder="氏名を入力" />
+        </div>
+
+        <div class="field">
+          <label for="facultySelect">学部</label>
+          <select id="facultySelect">
+            <option value="">学部を選択</option>
+            <option value="医理学部">医理学部</option>
+            <option value="人文学部">人文学部</option>
+            <option value="教養学部">教養学部</option>
+            <option value="表現スポーツ学部">表現スポーツ学部</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="deptSelect">学科</label>
+          <select id="deptSelect" disabled>
+            <option value="">先に学部を選択</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="studentIdPrefix">学籍番号（学年 - 番号）</label>
+          <div class="id-row">
+            <input id="studentIdPrefix" class="prefix-input" type="text" value="01" maxlength="4" placeholder="01" />
+            <span>-</span>
+            <input id="studentIdNum" class="num-input" type="text" value="1048" maxlength="8" placeholder="XXXX" />
+          </div>
+          <div class="hint">1年生＝01、2年生＝02、3年生＝03、4年生＝04、大学院生はM1、M2どちらかをご記入ください</div>
+        </div>
+
+        <div class="field">
+          <label for="expiryInput">有効期限</label>
+          <input id="expiryInput" type="text" value="2028.3.31" placeholder="例：2028.3.31" />
+        </div>
+
+        <div class="field">
+          <label for="photoInput">顔写真</label>
+          <input id="photoInput" type="file" accept="image/*" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="downloadBtn" class="btn-primary" type="button">画像を保存（PNG）</button>
+        <button id="resetPhotoBtn" class="btn-sub" type="button">写真を外す</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEPARTMENTS = {
+      "医理学部": ["医学科", "薬学科", "数学科", "理学科", "工学科", "建築学科"],
+      "人文学部": ["文学科", "法学科", "経済学科", "経営学科", "歴史学科", "政治学科"],
+      "教養学部": ["心理学科", "教育学科", "福祉学科", "社会学科", "国際学科", "神学科"],
+      "表現スポーツ学部": ["芸術学科", "音楽学科", "スポーツ学科"],
+    };
+
+    const canvas = document.getElementById("cardCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const boundaryInput = document.getElementById("boundaryInput");
+    const nameInput = document.getElementById("nameInput");
+    const facultySelect = document.getElementById("facultySelect");
+    const deptSelect = document.getElementById("deptSelect");
+    const studentIdPrefix = document.getElementById("studentIdPrefix");
+    const studentIdNum = document.getElementById("studentIdNum");
+    const expiryInput = document.getElementById("expiryInput");
+    const photoInput = document.getElementById("photoInput");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const resetPhotoBtn = document.getElementById("resetPhotoBtn");
+
+    let photoImg = null;
+
+    function syncDepartments() {
+      const faculty = facultySelect.value;
+      const list = DEPARTMENTS[faculty] || [];
+      deptSelect.innerHTML = "";
+
+      if (!faculty) {
+        deptSelect.disabled = true;
+        deptSelect.add(new Option("先に学部を選択", ""));
+      } else {
+        deptSelect.disabled = false;
+        deptSelect.add(new Option("学科を選択", ""));
+        list.forEach((dept) => deptSelect.add(new Option(dept, dept)));
+      }
+    }
+
+    function fitText(text, maxWidth, baseSize, weight = "600", font = '"Noto Serif JP", serif') {
+      let size = baseSize;
+      ctx.font = `${weight} ${size}px ${font}`;
+      while (size > 16 && ctx.measureText(text).width > maxWidth) {
+        size -= 1;
+        ctx.font = `${weight} ${size}px ${font}`;
+      }
+      return size;
+    }
+
+    function drawWatermarkEmblem(cx, cy, radius) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = "rgba(20, 40, 75, 0.08)";
+      ctx.fillStyle = "rgba(20, 40, 75, 0.06)";
+      ctx.lineWidth = 3;
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let i = 0; i < 16; i++) {
+        const angle = (Math.PI * 2 * i) / 16;
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.ellipse(radius - 10, 0, 18, 7, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(0, -34);
+      ctx.quadraticCurveTo(-55, -52, -95, -24);
+      ctx.lineTo(-95, 42);
+      ctx.quadraticCurveTo(-50, 22, 0, 42);
+      ctx.quadraticCurveTo(50, 22, 95, 42);
+      ctx.lineTo(95, -24);
+      ctx.quadraticCurveTo(55, -52, 0, -34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-25, 58);
+      ctx.quadraticCurveTo(38, -10, 86, -86);
+      ctx.quadraticCurveTo(44, -55, 4, 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSquareSeal(cx, cy, rawLabel) {
+      const label = (rawLabel || "律央大学").trim();
+      // 右列：大学名（最大2字を縦並び）、左列：印／学印（崩した角印風）
+      const rightChars = label.includes("大学")
+        ? [label.replace("大学", "").slice(0, 1) || "律", label.replace("大学", "").slice(1, 2) || "央"]
+        : [label.slice(0, 1) || "律", label.slice(1, 2) || "央"];
+      const leftChars = label.includes("大学") ? ["大", "印"] : ["学", "印"];
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.04);
+
+      const size = 104;
+      const half = size / 2;
+      const ink = "rgba(158, 32, 32, 0.78)";
+
+      ctx.strokeStyle = ink;
+      ctx.fillStyle = ink;
+
+      // 外枠（やや太め・角印感）
+      ctx.lineWidth = 5;
+      ctx.strokeRect(-half, -half, size, size);
+
+      // ごく薄い印影かすれ線
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "rgba(158, 32, 32, 0.25)";
+      ctx.strokeRect(-half + 5, -half + 5, size - 10, size - 10);
+
+      // 縦書き2列を描画（少し重心や傾きを崩して篆書・古印風の雰囲気に）
+      ctx.fillStyle = ink;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const drawStylizedChar = (ch, x, y, tilt, scaleX = 1.04, scaleY = 0.92) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+        ctx.scale(scaleX, scaleY);
+        ctx.font = '700 36px "Noto Serif JP", serif';
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+      };
+
+      drawStylizedChar(rightChars[0], 23, -22, 0.04, 1.06, 0.9);
+      drawStylizedChar(rightChars[1], 23, 24, -0.05, 1.0, 0.94);
+      drawStylizedChar(leftChars[0], -23, -22, -0.03, 1.02, 0.92);
+      drawStylizedChar(leftChars[1], -23, 24, 0.05, 1.08, 0.88);
+
+      // 印影の微かな欠け表現
+      ctx.fillStyle = "#f4f0e4";
+      ctx.fillRect(-half + 12, -1, 14, 3);
+      ctx.fillRect(10, half - 9, 18, 3);
+
+      ctx.restore();
+    }
+
+    function drawCard() {
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, "#f9f6ee");
+      bgGrad.addColorStop(1, "#ece5d3");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      drawWatermarkEmblem(W * 0.63, H * 0.58, 155);
+
+      // 紺色ヘッダー
+      ctx.fillStyle = "#14284b";
+      ctx.fillRect(0, 0, W, 118);
+
+      // 落ち着いた金の二重枠
+      ctx.strokeStyle = "#cbae66";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(16, 16, W - 32, H - 32);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(25, 25, W - 50, H - 50);
+
+      const boundary = (boundaryInput.value || "律央大学").trim();
+      ctx.fillStyle = "#f2e3b3";
+      ctx.textAlign = "left";
+      ctx.font = '700 34px "Noto Serif JP", serif';
+      ctx.fillText(boundary, 48, 66);
+
+      ctx.fillStyle = "rgba(242, 227, 179, 0.84)";
+      ctx.font = '600 16px "Cinzel", serif';
+      ctx.fillText("STUDENT IDENTIFICATION CARD", 50, 97);
+
+      const px = 54, py = 152, pw = 232, ph = 304;
+      ctx.fillStyle = "#e3ddd0";
+      ctx.fillRect(px, py, pw, ph);
+
+      if (photoImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(px, py, pw, ph);
+        ctx.clip();
+        const scale = Math.max(pw / photoImg.width, ph / photoImg.height);
+        const dw = photoImg.width * scale;
+        const dh = photoImg.height * scale;
+        ctx.drawImage(photoImg, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "#6f7887";
+        ctx.font = '600 22px "Noto Serif JP", serif';
+        ctx.textAlign = "center";
+        ctx.fillText("PHOTO", px + pw / 2, py + ph / 2);
+      }
+
+      ctx.strokeStyle = "#b89952";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px, py, pw, ph);
+
+      const lx = 326;
+      const maxTextW = W - lx - 56;
+      const facultyText = [facultySelect.value, deptSelect.value].filter(Boolean).join(" ");
+      const prefix = (studentIdPrefix.value || "00").trim();
+      const num = (studentIdNum.value || "0000").trim();
+      const studentId = `${prefix}-${num}`;
+      const expiry = (expiryInput.value || "2028.3.31").trim();
+      const nameText = (nameInput.value || "").trim();
+
+      ctx.textAlign = "left";
+
+      ctx.fillStyle = "#526078";
+      ctx.font = '600 18px "Noto Serif JP", serif';
+      ctx.fillText("学籍番号", lx, 182);
+      ctx.fillStyle = "#111c30";
+      ctx.font = '700 30px "Cinzel", serif';
+      ctx.fillText(studentId, lx, 218);
+
+      ctx.fillStyle = "#526078";
+      ctx.font = '600 18px "Noto Serif JP", serif';
+      ctx.fillText("所属（学部・学科）", lx, 268);
+      const facSize = fitText(facultyText || "未選択", maxTextW, 30, "700");
+      ctx.fillStyle = "#14284b";
+      ctx.font = `700 ${facSize}px "Noto Serif JP", serif`;
+      ctx.fillText(facultyText || "未選択", lx, 306);
+
+      ctx.fillStyle = "#526078";
+      ctx.font = '600 18px "Noto Serif JP", serif';
+      ctx.fillText("氏名", lx, 358);
+      const nameSize = fitText(nameText || "未入力", maxTextW - 140, 42, "700");
+      ctx.fillStyle = "#101622";
+      ctx.font = `700 ${nameSize}px "Noto Serif JP", serif`;
+      ctx.fillText(nameText || "未入力", lx, 406);
+
+      ctx.fillStyle = "#526078";
+      ctx.font = '600 18px "Noto Serif JP", serif';
+      ctx.fillText("有効期限", lx, 456);
+      ctx.fillStyle = "#14284b";
+      ctx.font = '700 24px "Noto Serif JP", serif';
+      ctx.fillText(`${expiry} まで`, lx + 105, 456);
+
+      ctx.fillStyle = "#414e63";
+      ctx.font = '400 17px "Noto Serif JP", serif';
+      ctx.fillText("上記の者は本学の正規学生であることを証明する。", 54, 536);
+
+      drawSquareSeal(W - 122, H - 122, boundary);
+    }
+
+    [boundaryInput, nameInput, deptSelect, studentIdPrefix, studentIdNum, expiryInput].forEach((el) => {
+      el.addEventListener("input", drawCard);
+      el.addEventListener("change", drawCard);
+    });
+
+    facultySelect.addEventListener("change", () => {
+      syncDepartments();
+      drawCard();
+    });
+
+    photoInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          photoImg = img;
+          drawCard();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    resetPhotoBtn.addEventListener("click", () => {
+      photoImg = null;
+      photoInput.value = "";
+      drawCard();
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "ritsuo-student-card.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    syncDepartments();
+    document.fonts.ready.then(drawCard);
+    drawCard();
+  </script>
+</body>
+</html>
